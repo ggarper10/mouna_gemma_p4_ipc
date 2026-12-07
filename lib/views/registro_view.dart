@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 //ENUMS PARA DESPLEGABLES
 enum CategoriaEvento { desfilePrincipal, showroomPrivado, tallerEstilismo}
 enum PreferenciaZona { frontRow, palcoPastel, zonaGeneral}
 
 class RegistroView extends StatefulWidget {
-  const RegistroView({super.key});
+  final Locale localeActual;
+  final void Function(Locale) onCambiarIdioma;
+
+  const RegistroView({
+    super.key,
+    required this.localeActual,
+    required this.onCambiarIdioma
+    });
 
   @override
   State<RegistroView> createState() => _RegistroViewState();
 }
+
 
 class _RegistroViewState extends State<RegistroView> {
   final _formKey = GlobalKey<FormState>(); //Llave formulario
@@ -21,35 +30,304 @@ class _RegistroViewState extends State<RegistroView> {
   CategoriaEvento? _categoriaSeleccionada;
   PreferenciaZona? _preferenciaSeleccionada;
   bool _aceptaTerminos = false;
-  String _idiomaActual = 'ES';
 
-  //MOSTRAMOS NOMBRES DE LOS ENUMS EN PANTALLA
-  String _textoCategoria(CategoriaEvento cat) {
+  //MOSTRAMOS TEXTOS TRADUCIDOS
+  String _textoCategoria(CategoriaEvento cat, AppLocalizations loc) {
     switch (cat) {
       case CategoriaEvento.desfilePrincipal:
-        return 'Desfile Principal';
+        return loc.catDesfile;
       case CategoriaEvento.showroomPrivado:
-        return 'Showroom Privado';
+        return loc.catShowroom;
       case CategoriaEvento.tallerEstilismo:
-        return'Taller de Estilismo';
+        return loc.catTaller;
     }
   }
 
-  String _textoPreferencia(PreferenciaZona pref){
+  String _textoPreferencia(PreferenciaZona pref, AppLocalizations loc){
     switch (pref){
       case PreferenciaZona.frontRow:
-        return 'Front Row';
+        return loc.prefFrontRow;
       case PreferenciaZona.palcoPastel:
-        return 'Palco Pastel';
+        return loc.prefPalco;
       case PreferenciaZona.zonaGeneral:
-        return 'Zona General';
+        return loc.prefGeneral;
+    }
+  }
+
+  Future<void> _mostrarDialogoConfirmacion(AppLocalizations loc) async{
+    final bool? confirmado = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text(loc.dialogoTitulo),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(loc.dialogoMensaje),
+            const SizedBox(height: 12),
+            Text('👤 ${loc.nombreLabel}: $_nombre'),
+            Text('✉️ ${loc.correoLabel}: $_correo'),
+            Text('📅 ${loc.fechaLabel}: ${_fechaEvento!.day}/${_fechaEvento!.month}/${_fechaEvento!.year}'),
+            Text('👗 ${loc.categoriaLabel}: ${_textoCategoria(_categoriaSeleccionada!, loc)}'),
+            Text('✨ ${loc.preferenciaLabel}: ${_textoPreferencia(_preferenciaSeleccionada!, loc)}'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(loc.botonCancelar),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(loc.botonConfirmar),
+          )
+        ]
+      )
+    );
+
+    if(confirmado == true && mounted){
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('🎀 ${loc.botonConfirmar}!')),
+      );
     }
   }
 
 
+  //Interfaz del formulario
+  @override
+  Widget build(BuildContext context){
+    final loc = AppLocalizations.of(context)!;
 
+    return Scaffold(
+      backgroundColor: const Color.fromARGB(255, 255, 240, 246),
+      appBar: AppBar(
+        backgroundColor: const Color.fromARGB(255, 243, 232, 255),
+        title: Text(
+          loc.appTitle,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 20,
+            color: Color.fromARGB(255, 123, 44, 191),
+          )
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12.0),
+            child: Tooltip(
+              message: loc.idiomaLabel,
+              child: DropdownButton<String>(
+                value:widget.localeActual.languageCode,
+                underline: const SizedBox(),
+                items: const [
+                  DropdownMenuItem(value: 'es', child: Text('🇪🇸 ES')),
+                  DropdownMenuItem(value: 'en', child: Text('🇬🇧 EN')),
+                  DropdownMenuItem(value: 'it', child: Text('🇮🇹 IT')),
+                ],
+                onChanged: (codigoIdioma) {
+                  if (codigoIdioma != null){
+                    widget.onCambiarIdioma(Locale(codigoIdioma));
+                  }
+                }
+              )
+            )
+          )
+        ]
+      ),
 
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '🎀 ${loc.subtituloEvento}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Color.fromARGB(255, 123, 44, 191),
+                )
+              ),
+              const SizedBox(height: 20),
 
+              //NOMBRE
+              TextFormField(
+                keyboardType: TextInputType.name,
+                decoration: InputDecoration(
+                  labelText: loc.nombreLabel,
+                  filled: true,
+                  fillColor: Colors.white,
+                  prefixIcon: const Icon(Icons.person, color: Color.fromARGB(255, 255, 143, 171)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return loc.nombreError;
+                  return null;
+                },
+                onSaved: (value) => _nombre = value,
+              ),
+              const SizedBox(height: 15),
 
-  
+              //CORREO ELECTRÓNICO
+              TextFormField(
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: loc.correoLabel,
+                  filled: true,
+                  fillColor: Colors.white,
+                  prefixIcon: const Icon(Icons.email, color: Color.fromARGB(255, 255, 143, 171)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                validator: (value) {
+                  if (value?.isEmpty ?? true) return loc.correoError;
+                  if (!value!.contains('@')) return loc.correoError;
+                  return null;
+                },
+                onSaved: (value) => _correo = value,
+              ),
+              const SizedBox(height: 15),
+
+              //FECHA DEL EVENTO
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color.fromARGB(255, 123, 44, 191),
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                icon: const Icon(Icons.calendar_today, color: Color.fromARGB(255, 255, 143, 171)),
+                label: Text(
+                  _fechaEvento == null
+                      ? '${loc.fechaLabel}: ${loc.seleccionarFecha}'
+                      : '${loc.fechaLabel}: ${_fechaEvento!.day}/${_fechaEvento!.month}/${_fechaEvento!.year}',
+                ),
+                onPressed: () async {
+                  final DateTime? date = await showDatePicker(
+                    context: context,
+                    initialDate: DateTime.now(),
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime(2099),
+                  );
+                  if (date != null) {
+                    setState(() {
+                      _fechaEvento = date;
+                    });
+                  }
+                },
+              ),
+              const SizedBox(height: 15),
+
+              // DESPLEGABLE CATEGORÍA
+              DropdownButtonFormField<CategoriaEvento>(
+                initialValue: _categoriaSeleccionada,
+                decoration: InputDecoration(
+                  labelText: loc.categoriaLabel,
+                  filled: true,
+                  fillColor: Colors.white,
+                  prefixIcon: const Icon(Icons.checkroom, color: Color.fromARGB(255, 255, 143, 171)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                items: CategoriaEvento.values
+                    .map((CategoriaEvento cat) => DropdownMenuItem<CategoriaEvento>(
+                          value: cat,
+                          child: Text(_textoCategoria(cat, loc)),
+                        ))
+                    .toList(),
+                onChanged: (cat) {
+                  setState(() {
+                    _categoriaSeleccionada = cat;
+                  });
+                },
+                onSaved: (cat) => _categoriaSeleccionada = cat,
+                validator: (cat) {
+                  if (cat == null) return loc.categoriaLabel;
+                  return null;
+                },
+              ),
+              const SizedBox(height: 15),
+
+              //DESPLEGABLE PREFERENCIA DE ZONA
+              DropdownButtonFormField<PreferenciaZona>(
+                initialValue: _preferenciaSeleccionada,
+                decoration: InputDecoration(
+                  labelText: loc.preferenciaLabel,
+                  filled: true,
+                  fillColor: Colors.white,
+                  prefixIcon: const Icon(Icons.star, color: Color.fromARGB(255, 255, 143, 171)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                items: PreferenciaZona.values
+                    .map((PreferenciaZona pref) => DropdownMenuItem<PreferenciaZona>(
+                          value: pref,
+                          child: Text(_textoPreferencia(pref, loc)),
+                        ))
+                    .toList(),
+                onChanged: (pref) {
+                  setState(() {
+                    _preferenciaSeleccionada = pref;
+                  });
+                },
+                onSaved: (pref) => _preferenciaSeleccionada = pref,
+                validator: (pref) {
+                  if (pref == null) return loc.preferenciaLabel;
+                  return null;
+                },
+              ),
+              const SizedBox(height: 15),
+
+              //CHECKBOX TÉRMINOS
+              CheckboxListTile(
+                title: Text(loc.terminosLabel),
+                value: _aceptaTerminos,
+                activeColor: const Color.fromARGB(255, 123, 44, 191),
+                controlAffinity: ListTileControlAffinity.leading,
+                onChanged: (value) {
+                  setState(() {
+                    _aceptaTerminos = value ?? false;
+                  });
+                },
+              ),
+              const SizedBox(height: 20),
+
+              //BOTÓN DE ENVÍO
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color.fromARGB(255, 123, 44, 191),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 15),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                ),
+                onPressed: () {
+                  final formState = _formKey.currentState;
+                  if (formState?.validate() ?? false) {
+                    if (_fechaEvento == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(loc.fechaError)),
+                      );
+                      return;
+                    }
+                    if (!_aceptaTerminos) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(loc.terminosError)),
+                      );
+                      return;
+                    }
+                    formState!.save();
+                    _mostrarDialogoConfirmacion(loc);
+                  }
+                },
+                child: Text(
+                  loc.botonRegistrar,
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
