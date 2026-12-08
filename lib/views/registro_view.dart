@@ -54,10 +54,11 @@ class _RegistroViewState extends State<RegistroView> {
     }
   }
 
+  //DIÁLOGO MODAL DE CONFIRMACIÓN
   Future<void> _mostrarDialogoConfirmacion(AppLocalizations loc) async{
     final bool? confirmado = await showDialog<bool>(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: false, //obliga a pulsar un botón para cerrar el modal
       builder: (context) => AlertDialog(
         title: Text(loc.dialogoTitulo),
         content: Column(
@@ -73,6 +74,7 @@ class _RegistroViewState extends State<RegistroView> {
             Text('✨ ${loc.preferenciaLabel}: ${_textoPreferencia(_preferenciaSeleccionada!, loc)}'),
           ],
         ),
+        //botones de acción del diálogo
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -86,6 +88,7 @@ class _RegistroViewState extends State<RegistroView> {
       )
     );
 
+    //si se pusa confirmar, mostramos aviso
     if(confirmado == true && mounted){
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('🎀 ${loc.botonConfirmar}!')),
@@ -97,10 +100,12 @@ class _RegistroViewState extends State<RegistroView> {
   //Interfaz del formulario
   @override
   Widget build(BuildContext context){
-    final loc = AppLocalizations.of(context)!;
+    final loc = AppLocalizations.of(context)!; //cargamos las traducciones activas
 
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 255, 240, 246),
+
+      //BARRA SUPERIOR CON SELECTOR DE IDIOMA
       appBar: AppBar(
         backgroundColor: const Color.fromARGB(255, 243, 232, 255),
         title: Text(
@@ -126,7 +131,7 @@ class _RegistroViewState extends State<RegistroView> {
                 ],
                 onChanged: (codigoIdioma) {
                   if (codigoIdioma != null){
-                    widget.onCambiarIdioma(Locale(codigoIdioma));
+                    widget.onCambiarIdioma(Locale(codigoIdioma));// cambia el idioma
                   }
                 }
               )
@@ -135,6 +140,7 @@ class _RegistroViewState extends State<RegistroView> {
         ]
       ),
 
+      //FORMULARIO DE REGISTRO
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20.0),
         child: Form(
@@ -164,10 +170,10 @@ class _RegistroViewState extends State<RegistroView> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
                 ),
                 validator: (value) {
-                  if (value?.isEmpty ?? true) return loc.nombreError;
+                  if (value?.isEmpty ?? true) return loc.nombreError; //comrueba que no está vacío
                   return null;
                 },
-                onSaved: (value) => _nombre = value,
+                onSaved: (value) => _nombre = value, //guarda el nombre al validar
               ),
               const SizedBox(height: 15),
 
@@ -183,10 +189,10 @@ class _RegistroViewState extends State<RegistroView> {
                 ),
                 validator: (value) {
                   if (value?.isEmpty ?? true) return loc.correoError;
-                  if (!value!.contains('@')) return loc.correoError;
+                  if (!value!.contains('@')) return loc.correoError; //combrueba q tenga @
                   return null;
                 },
-                onSaved: (value) => _correo = value,
+                onSaved: (value) => _correo = value, //guarda al validar
               ),
               const SizedBox(height: 15),
 
@@ -204,6 +210,7 @@ class _RegistroViewState extends State<RegistroView> {
                       ? '${loc.fechaLabel}: ${loc.seleccionarFecha}'
                       : '${loc.fechaLabel}: ${_fechaEvento!.day}/${_fechaEvento!.month}/${_fechaEvento!.year}',
                 ),
+                //abre el calendario de forma asíncrona
                 onPressed: () async {
                   final DateTime? date = await showDatePicker(
                     context: context,
@@ -213,7 +220,7 @@ class _RegistroViewState extends State<RegistroView> {
                   );
                   if (date != null) {
                     setState(() {
-                      _fechaEvento = date;
+                      _fechaEvento = date; //actualiza la fecha seleccionada
                     });
                   }
                 },
@@ -243,7 +250,7 @@ class _RegistroViewState extends State<RegistroView> {
                 },
                 onSaved: (cat) => _categoriaSeleccionada = cat,
                 validator: (cat) {
-                  if (cat == null) return loc.categoriaLabel;
+                  if (cat == null) return loc.categoriaLabel; //obliga a elegir una opción
                   return null;
                 },
               ),
@@ -272,7 +279,7 @@ class _RegistroViewState extends State<RegistroView> {
                 },
                 onSaved: (pref) => _preferenciaSeleccionada = pref,
                 validator: (pref) {
-                  if (pref == null) return loc.preferenciaLabel;
+                  if (pref == null) return loc.preferenciaLabel;//obliga a elegir una zona
                   return null;
                 },
               ),
@@ -286,7 +293,7 @@ class _RegistroViewState extends State<RegistroView> {
                 controlAffinity: ListTileControlAffinity.leading,
                 onChanged: (value) {
                   setState(() {
-                    _aceptaTerminos = value ?? false;
+                    _aceptaTerminos = value ?? false;//cambia el estado del checkbox
                   });
                 },
               ),
@@ -302,21 +309,24 @@ class _RegistroViewState extends State<RegistroView> {
                 ),
                 onPressed: () {
                   final formState = _formKey.currentState;
+                  //valida los cambos del formulario
                   if (formState?.validate() ?? false) {
+                    //cumprueba q haya fecha seleccionada
                     if (_fechaEvento == null) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(loc.fechaError)),
                       );
                       return;
                     }
+                    //comprueba que se acepten los términos
                     if (!_aceptaTerminos) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(loc.terminosError)),
                       );
                       return;
                     }
-                    formState!.save();
-                    _mostrarDialogoConfirmacion(loc);
+                    formState!.save();//guarda los datos en las variables de estado
+                    _mostrarDialogoConfirmacion(loc);//abre diálogo modal
                   }
                 },
                 child: Text(
