@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../models/registro_model.dart';
+import 'acreditacion_view.dart';
 
 //ENUMS PARA DESPLEGABLES
 enum CategoriaEvento { desfilePrincipal, showroomPrivado, tallerEstilismo}
@@ -88,10 +90,23 @@ class _RegistroViewState extends State<RegistroView> {
       )
     );
 
-    //si se pusa confirmar, mostramos aviso
+    //si pulsa confirmar creamos el objeto modelo y navegamos al pase VIP
     if(confirmado == true && mounted){
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('🎀 ${loc.botonConfirmar}!')),
+      final nuevoRegistro = RegistroEvento(
+        nombre: _nombre!,
+        correo: _correo!,
+        fechaEvento: '${_fechaEvento!.day}/${_fechaEvento!.month}/${_fechaEvento!.year}',
+        categoria: _textoCategoria(_categoriaSeleccionada!, loc),
+        preferencia: _textoPreferencia(_preferenciaSeleccionada!, loc),
+        aceptaTerminos: _aceptaTerminos,
+      );
+
+      //navegamos a la pantalla de acreditación pasando los datos
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => AcreditacionView(registro: nuevoRegistro),
+        ),
       );
     }
   }
