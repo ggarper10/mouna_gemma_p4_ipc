@@ -26,37 +26,66 @@ class AcreditacionView extends StatelessWidget {
           color: Color.fromARGB(255, 123, 44, 191),
         ),
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18.0),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 760),
-            padding: const EdgeInsets.all(22.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: const Color.fromARGB(255, 255, 143, 171),
-                width: 2.5,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color.fromARGB(40, 123, 44, 191),
-                  blurRadius: 12,
-                  offset: Offset(0, 6),
+      body: OrientationBuilder(
+        builder: (context, orientation){
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final bool esHorizontal =
+                orientation== Orientation.landscape || constraints.maxWidth > 600;
+              final double margenExterior = esHorizontal ? 32.0 : 18.0;
+              final double tamanoFoto = esHorizontal ? 130.0 : 110.0;
+
+
+              return Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(margenExterior),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    padding: EdgeInsets.all(esHorizontal ? 28.0 : 22.0),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                       borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                         color: const Color.fromARGB(255, 255, 143, 171),
+                         width: 2.5,
+                       ),
+                        boxShadow: const [
+                         BoxShadow(
+                           color: Color.fromARGB(40, 123, 44, 191),
+                           blurRadius: 12,
+                           offset: Offset(0, 6),
+                          ),
+                        ],
+                     ),
+                     child: esHorizontal
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: _construirBloquePerfil(l10n, tamanoFoto),
+                              ),
+                              const SizedBox(width: 28),
+                              Expanded(
+                                flex: 3,
+                                child: _construirBloqueDatos(context, l10n),
+                              ),
+                            ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                           children: [
+                             _construirBloquePerfil(l10n, 110.0),
+                             const SizedBox(height: 22),
+                            _construirBloqueDatos(context, l10n),
+                          ],
+                        ),
+                 ),
                 ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _construirBloquePerfil(l10n, 110.0),
-                const SizedBox(height: 22),
-                _construirBloqueDatos(context, l10n),
-              ],
-            ),
-          ),
-        ),
+              );
+            },
+         );
+       },
       ),
     );
   }
